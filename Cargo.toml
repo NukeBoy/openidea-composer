@@ -2,6 +2,8 @@
 name = "openidea-plugin-vladislav-composer-helper"
 version = "0.1.0"
 edition = "2024"
+authors = ["Vladislav Shirokikh", "Antigravity"]
+repository = "https://github.com/NukeBoy/openidea-composer"
 publish = false
 
 # A plugin builds on its own (target wasm32-wasip2), outside any IDE workspace.

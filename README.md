@@ -1,38 +1,54 @@
-# Composer Helper для OpenIDEA (v0.1.0)
+# Composer Helper for OpenIDEA (v0.1.0)
 
-Плагин для OpenIDEA (API `^1.17`, протестирован на 0.1.53+): автодополнение, встроенные версии, аудит уязвимостей с оценками CVSS, подсветка устаревших/несинхронизированных зависимостей и запуск Composer в окне Run.
+[![CI](https://github.com/NukeBoy/openidea-composer/actions/workflows/ci.yml/badge.svg)](https://github.com/NukeBoy/openidea-composer/actions/workflows/ci.yml)
+[![Release](https://github.com/NukeBoy/openidea-composer/actions/workflows/release.yml/badge.svg)](https://github.com/NukeBoy/openidea-composer/actions/workflows/release.yml)
 
-## Возможности
+A `composer.json` assistant and Packagist security inspector for OpenIDEA (`^1.17`, tested on 0.1.53+). Provides package/version completions, inline installed/locked version hints, vulnerability diagnostics with CVSS scores, quick fixes, and IDE Run integration for Composer commands.
 
-### Работа с `composer.json`
-- **Встроенные плашки версий**: после запятой показывает установленную версию из `vendor/composer/installed.json` (с учётом `config.vendor-dir`) или залоченную версию из `composer.lock` с пометкой `(locked)`, а также доступное совместимое обновление (`updates to <version>`).
-- **Автодополнение пакетов и версий**:
-  - в ключах `"require"` и `"require-dev"` ищет публичные пакеты Packagist по компактному локальному каталогу;
-  - в значениях версий предлагает wildcard-ветки (`4.*`, `6.4.*`), стабильные релизы по убыванию SemVer и поддерживает операторы (`^`, `~`, `>=`, `<=`, `>`, `<`, `=`).
-- **Подсветка, Hover и Quick Fix (`Alt+Enter`)**:
-  - подсвечивает значение уязвимой версии и показывает компактную таблицу CVE со Score, безопасной версией и ссылкой на Packagist;
-  - подсвечивает заброшенные (`abandoned`) пакеты и рассинхрон `composer.lock` с constraint в `composer.json`;
-  - предлагает Quick Fix **`Update to unaffected version <ver>`** (`Alt+Shift+Enter`) и **`Replace abandoned package with <replacement>`**.
-- **Ссылки, переходы и gutter-иконки**: `Ctrl+Click` по имени пакета открывает страницу на Packagist, *Go to Definition* открывает локальный `composer.json` установленного пакета, а кнопки на полях обновляют пакет или запускают скрипты из `"scripts"`.
-- **Команды палитры**: **Add Dependency from Packagist**, **Update Package**, **Check Package Versions** (также подгружает публичный каталог для проектов без `"repositories"`), **Show Security Details**.
+## Features
 
-### Панель **Composer Security**
-- Проверяет прямые и транзитивные зависимости из `composer.lock` против `packagist.org/api/security-advisories/` (батчами до 100 пакетов) и различает подтверждённые и неподтверждённые диапазоны.
-- Догружает числовые CVSS Score (`cvssV3_1`/`V3_0`/`V4_0`) и подробные описания из `cveawg.mitre.org` и `api.osv.dev` с локальным дисковым кешем (`cve-details-v1.json`).
-- Отображает сводную карточку (число проблем, число пакетов, локальная дата и время проверки), кнопку **Update All Safe**, дерево зависимостей с поиском и фильтром по severity (`Critical`, `High`, `Medium`, `Low`, `Unverified`), а также детальные карточки advisory с действиями копирования, перехода и обновления.
-- При наличии `"repositories"` в проекте использует публичный каталог Packagist, чтобы не отправлять приватные имена пакетов наружу.
+### `composer.json` Editor Intelligence
+- **Inline Version Hints**: Displays the locally installed version from `vendor/composer/installed.json` (respecting `config.vendor-dir`) or the locked version from `composer.lock` as `(locked)`, along with the latest compatible update (`updates to <version>`).
+- **Package & Version Autocompletion**:
+  - Completes public Packagist package names inside `"require"` and `"require-dev"` from a compact local catalog index.
+  - Suggests wildcard constraints (`4.*`, `6.4.*`), stable releases sorted descending by SemVer, and operator-prefixed constraints (`^`, `~`, `>=`, `<=`, `>`, `<`, `=`).
+- **Diagnostics, Hover & Quick Fixes (`Alt+Enter`)**:
+  - Highlights vulnerable version constraints and displays a compact advisory table with CVSS scores, safe update candidate versions, and Packagist links on hover.
+  - Flags abandoned packages (with suggested replacements when available) and `composer.lock` version mismatches (`lock-out-of-sync`).
+  - Provides **`Update to unaffected version <ver>`** (`Alt+Shift+Enter`) and **`Replace abandoned package with <replacement>`** quick fixes.
+- **Navigation & Gutter Actions**:
+  - `Ctrl+Click` / `Cmd+Click` package names to open them on Packagist.org; *Go to Definition* opens the installed package's `composer.json`.
+  - Gutter icons trigger single-package updates or run entries from `"scripts"`.
+- **Command Palette Actions**: **Add Dependency from Packagist**, **Update Package**, **Check Package Versions** (also bootstraps the public package catalog for projects without `"repositories"`), and **Show Security Details**.
 
-### Запуск Composer
-- **Install**, **Update**, **Show log**, **Validate composer.json**, **Simulate Update**, **Dump Autoloader**, **Audit Locked Packages** и запуск скриптов выполняются через штатное окно Run.
-- Требуют подтверждения и права `process:composer` (а для **Show log** — `ide.commands`; для копирования в панели безопасности — `clipboard`).
+### **Composer Security** Tool Window
+- Scans direct and transitive dependencies in `composer.lock` against `packagist.org/api/security-advisories/` (batched up to 100 packages per request), distinguishing confirmed affected versions from unverified version ranges.
+- Enriches missing CVSS scores (`cvssV3_1` / `cvssV3_0` / `cvssV4_0`) and full advisory descriptions from `cveawg.mitre.org` and `api.osv.dev`, persisted in a local disk cache (`cve-details-v1.json`).
+- Features a 3-pane workspace: summary card (issue/package counts and local scan timestamp), **Update All Safe** action, searchable/filterable dependency tree (`Critical`, `High`, `Medium`, `Low`, `Unverified`), and detailed advisory cards with copy, browser link, and update actions.
+- Respects custom `"repositories"` configurations by cross-checking package names against the public Packagist catalog locally before querying external APIs.
 
-## Сборка и установка
+### Running Composer
+- **Install**, **Update**, **Show log**, **Validate composer.json**, **Simulate Update**, **Dump Autoloader**, **Audit Locked Packages**, and script runner actions execute through the IDE Run tool window with user confirmation.
+- Requires `process:composer` optional capability (`ide.commands` for **Show log**; `clipboard` for copying details in the security view).
 
-Из корня проекта:
+## Installation
+
+Download `composer-helper.oiplugin` from the [GitHub Releases](https://github.com/NukeBoy/openidea-composer/releases) page and install it in OpenIDEA via **Settings → Plugins → Install Plugin from Package File**.
+
+## Building from Source
+
+Requires Rust with the `wasm32-wasip2` target and Python 3:
 
 ```sh
+rustup target add wasm32-wasip2
 cargo test
 cargo build --target wasm32-wasip2 --release
+python3 scripts/pack.py
 ```
 
-Готовый архив пакета — `dist/composer-helper.oiplugin`. Устанавливается в OpenIDEA через **Settings → Plugins → Install Plugin from Package File**.
+The packaged bundle will be written to `dist/composer-helper.oiplugin`.
+
+## Authors
+
+- **Vladislav Shirokikh** — project author & maintainer
+- **Antigravity** — co-author (UI redesign, CVE/CVSS enrichment, completions, quick fixes, CI/Release automation)
