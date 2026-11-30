@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-wasip2
+          components: clippy, rustfmt
+
+      - name: Restore Cargo cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run unit tests
+        run: cargo test
+
+      - name: Check WASM target
+        run: cargo check --target wasm32-wasip2
+
+      - name: Build release WASM
+        run: cargo build --target wasm32-wasip2 --release
+
+      - name: Package .oiplugin bundle
+        run: python3 scripts/pack.py
+
+      - name: Upload .oiplugin artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: composer-helper-oiplugin
+          path: dist/composer-helper.oiplugin
+          if-no-files-found: error

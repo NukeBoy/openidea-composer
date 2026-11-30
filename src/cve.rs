@@ -59,11 +59,7 @@ impl CachedCveEntry {
 
 impl CveCache {
     /// Fills missing CVSS severities and enriches CVE descriptions for matched advisories.
-    pub(super) fn enrich_project(
-        &mut self,
-        project: &mut CachedSecurityProject,
-        force: bool,
-    ) {
+    pub(super) fn enrich_project(&mut self, project: &mut CachedSecurityProject, force: bool) {
         self.load();
         let now = unix_seconds();
 
@@ -73,12 +69,7 @@ impl CveCache {
         let mut priority_other: Vec<String> = Vec::new();
         for package in project.packages.values() {
             for matched in &package.advisories {
-                let Some(cve) = matched
-                    .advisory
-                    .cve
-                    .as_deref()
-                    .filter(|id| valid_cve(id))
-                else {
+                let Some(cve) = matched.advisory.cve.as_deref().filter(|id| valid_cve(id)) else {
                     continue;
                 };
                 let existing = advisory_severity(&matched.advisory);
@@ -103,7 +94,13 @@ impl CveCache {
 
         let due: Vec<String> = candidates
             .into_iter()
-            .filter(|cve| force || !self.entries.get(cve).is_some_and(|entry| entry.is_fresh(now)))
+            .filter(|cve| {
+                force
+                    || !self
+                        .entries
+                        .get(cve)
+                        .is_some_and(|entry| entry.is_fresh(now))
+            })
             .take(MAX_ENRICH_PER_PASS)
             .collect();
 
@@ -129,12 +126,7 @@ impl CveCache {
 
         for package in project.packages.values_mut() {
             for matched in &mut package.advisories {
-                let Some(cve) = matched
-                    .advisory
-                    .cve
-                    .as_deref()
-                    .filter(|id| valid_cve(id))
-                else {
+                let Some(cve) = matched.advisory.cve.as_deref().filter(|id| valid_cve(id)) else {
                     continue;
                 };
                 let Some(entry) = self.entries.get(cve) else {
@@ -566,7 +558,8 @@ mod tests {
 
     #[test]
     fn falls_back_to_osv_when_cveawg_returns_404_and_persists_cache() {
-        let host = MockHost::install().with_capabilities(&["net:cveawg.mitre.org", "net:api.osv.dev"]);
+        let host =
+            MockHost::install().with_capabilities(&["net:cveawg.mitre.org", "net:api.osv.dev"]);
         host.on_fetch(|req| {
             if req.url.contains("cveawg.mitre.org") {
                 Ok(HttpResponse {

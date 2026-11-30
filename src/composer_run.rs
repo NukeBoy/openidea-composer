@@ -166,7 +166,9 @@ impl ComposerRuns {
         targets: &[(&str, &str)],
     ) -> Result<String, Error> {
         if targets.is_empty() {
-            return Err(Error::Invalid("no packages selected for Composer update".into()));
+            return Err(Error::Invalid(
+                "no packages selected for Composer update".into(),
+            ));
         }
         let root = parse_manifest(source)?;
         let mut constraints = Vec::with_capacity(targets.len());
@@ -204,9 +206,15 @@ impl ComposerRuns {
         let tracked_pkg = (targets.len() == 1).then(|| targets[0].0.into());
         self.pending.insert(operation, (path.into(), tracked_pkg));
         if targets.len() == 1 {
-            Ok(format!("Updating {} to {} in the Run window.", targets[0].0, targets[0].1))
+            Ok(format!(
+                "Updating {} to {} in the Run window.",
+                targets[0].0, targets[0].1
+            ))
         } else {
-            Ok(format!("Updating {} packages in the Run window.", targets.len()))
+            Ok(format!(
+                "Updating {} packages in the Run window.",
+                targets.len()
+            ))
         }
     }
 

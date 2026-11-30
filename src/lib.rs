@@ -146,9 +146,17 @@ struct MatchedSecurityAdvisory {
 
 #[derive(Clone, Deserialize, PartialEq)]
 struct SecurityAdvisory {
-    #[serde(default, rename = "advisoryId", deserialize_with = "deserialize_null_default")]
+    #[serde(
+        default,
+        rename = "advisoryId",
+        deserialize_with = "deserialize_null_default"
+    )]
     advisory_id: String,
-    #[serde(default, rename = "packageName", deserialize_with = "deserialize_null_default")]
+    #[serde(
+        default,
+        rename = "packageName",
+        deserialize_with = "deserialize_null_default"
+    )]
     package_name: String,
     #[serde(default, deserialize_with = "deserialize_null_default")]
     title: String,
@@ -156,7 +164,11 @@ struct SecurityAdvisory {
     link: Option<String>,
     #[serde(default)]
     cve: Option<String>,
-    #[serde(default, rename = "affectedVersions", deserialize_with = "deserialize_null_default")]
+    #[serde(
+        default,
+        rename = "affectedVersions",
+        deserialize_with = "deserialize_null_default"
+    )]
     affected_versions: String,
     #[serde(default)]
     severity: Option<Value>,
@@ -454,7 +466,10 @@ impl LanguageFeatures for ComposerHelper {
             .filter(|(name, _)| self.package_on_packagist(&doc.path, &root, name))
             .map(|(name, member)| DocumentLink {
                 range: range_for_bytes(&doc.text, member.key_start, member.key_end),
-                target: format!("https://packagist.org/packages/{}", encode_package_path(&name)),
+                target: format!(
+                    "https://packagist.org/packages/{}",
+                    encode_package_path(&name)
+                ),
             })
             .collect()
     }
@@ -487,7 +502,9 @@ impl HoverProvider for ComposerHelper {
             .and_then(|security| security.packages.get(&name))
             .filter(|package| !package.advisories.is_empty())
             .cloned()
-            .and_then(|package| self.safe_version_for_package(&name, &package, constraint.as_deref()));
+            .and_then(|package| {
+                self.safe_version_for_package(&name, &package, constraint.as_deref())
+            });
         let abandoned = self
             .metadata
             .abandoned_info(&name)
@@ -596,8 +613,9 @@ impl Views for ComposerHelper {
         match event {
             ViewEvent::Button(id) if id == "refresh" => self.refresh_security_view(view, ctx),
             ViewEvent::Message(payload) => {
-                let action: SecurityViewAction = serde_json::from_str(&payload)
-                    .map_err(|err| Error::Invalid(format!("invalid security view action: {err}")))?;
+                let action: SecurityViewAction = serde_json::from_str(&payload).map_err(|err| {
+                    Error::Invalid(format!("invalid security view action: {err}"))
+                })?;
                 self.handle_security_action(view, action, ctx)
             }
             _ => Ok(()),
@@ -801,11 +819,7 @@ impl ComposerHelper {
         actions
     }
 
-    fn show_security_details(
-        &mut self,
-        ctx: &Invocation,
-        arg: Option<&str>,
-    ) -> Result<(), Error> {
+    fn show_security_details(&mut self, ctx: &Invocation, arg: Option<&str>) -> Result<(), Error> {
         let mut selected = arg
             .map(str::trim)
             .filter(|name| is_package_name(name))
@@ -1853,7 +1867,10 @@ fn build_package_hover(
         .is_some_and(|package| !package.advisories.is_empty());
     let on_value = cursor >= member.value_start;
     let details = security_hover_details(name, security, safe_version);
-    if has_vulnerabilities && on_value && let Some(card) = details {
+    if has_vulnerabilities
+        && on_value
+        && let Some(card) = details
+    {
         let content = match notice {
             Some(note) => format!("{note}\n\n{card}"),
             None => card,
@@ -2660,11 +2677,7 @@ fn latest_stable_version(versions: &[String]) -> Option<&str> {
         .map(|(_, raw)| raw)
 }
 
-fn build_version_completions(
-    versions: &[String],
-    prefix: &str,
-    replace: Range,
-) -> CompletionList {
+fn build_version_completions(versions: &[String], prefix: &str, replace: Range) -> CompletionList {
     const MAX_VERSION_COMPLETIONS: usize = 80;
 
     let (operator, raw_needle) = split_constraint_prefix(prefix);
@@ -3553,9 +3566,13 @@ mod tests {
             ..Default::default()
         };
 
-        let markdown = security_hover_details("vendor/library", Some(&security), Some("2.0.0")).unwrap();
+        let markdown =
+            security_hover_details("vendor/library", Some(&security), Some("2.0.0")).unwrap();
         assert!(markdown.contains("1 vulnerability found in dependency:"));
-        assert!(markdown.contains(r"[CVE\-2024\-1234](<https://www.cve.org/CVERecord?id=CVE-2024-1234>)"));
+        assert!(
+            markdown
+                .contains(r"[CVE\-2024\-1234](<https://www.cve.org/CVERecord?id=CVE-2024-1234>)")
+        );
         assert!(markdown.contains("7\\.5"));
         assert!(markdown.contains("Affected: `>=1.0.0,<2.0.0`"));
         assert!(markdown.contains("Safe version: `2.0.0`"));
@@ -3566,7 +3583,11 @@ mod tests {
         let hover_doc = doc("/project/composer.json", source);
         let on_version = position_at(source, source.find("^1.0").unwrap() + 1);
         let version_hover = package_hover(&hover_doc, on_version, true, Some(&security)).unwrap();
-        assert!(version_hover.markdown.starts_with("**1 vulnerability found in dependency:**"));
+        assert!(
+            version_hover
+                .markdown
+                .starts_with("**1 vulnerability found in dependency:**")
+        );
         assert_eq!(
             version_hover.range,
             Some(range_for_bytes(
@@ -3614,7 +3635,11 @@ mod tests {
             .iter()
             .find(|diagnostic| diagnostic.message.contains("vendor/direct"))
             .unwrap();
-        assert!(direct_diag.message.contains("1 vulnerability found in vendor/direct@1.2.0"));
+        assert!(
+            direct_diag
+                .message
+                .contains("1 vulnerability found in vendor/direct@1.2.0")
+        );
         assert_eq!(
             direct_diag.range,
             range_for_bytes(
@@ -3978,7 +4003,10 @@ mod tests {
         assert_eq!(model["vulnerableCount"], 0);
         assert_eq!(model["unverifiedCount"], 1);
         assert_eq!(model["packages"][0]["verified"], false);
-        assert_eq!(model["packages"][0]["advisories"][0]["versionVerified"], false);
+        assert_eq!(
+            model["packages"][0]["advisories"][0]["versionVerified"],
+            false
+        );
     }
 
     #[test]
@@ -4105,11 +4133,9 @@ mod tests {
         let mut plugin = ComposerHelper::default();
 
         let hover = plugin.hover(&document, at).unwrap();
-        assert!(
-            hover
-                .markdown
-                .contains("[`symfony/console` on packagist.org](https://packagist.org/packages/symfony/console)")
-        );
+        assert!(hover.markdown.contains(
+            "[`symfony/console` on packagist.org](https://packagist.org/packages/symfony/console)"
+        ));
 
         let links = plugin.document_links(&document);
         assert_eq!(links.len(), 1);
@@ -4167,7 +4193,11 @@ mod tests {
             r#"{"packages":[{"name":"vendor/library","version":"1.4.0"}]}"#,
         );
         host.on_fetch(|request| {
-            assert!(request.url.starts_with("https://packagist.org/api/security-advisories/"));
+            assert!(
+                request
+                    .url
+                    .starts_with("https://packagist.org/api/security-advisories/")
+            );
             Ok(HttpResponse {
                 status: 200,
                 headers: vec![],
@@ -4375,9 +4405,14 @@ mod tests {
                 "symfony-bro/erp"
             ]
         );
-        assert!(list.items.iter().all(|i| i.kind == Some(CompletionKind::Module)));
+        assert!(
+            list.items
+                .iter()
+                .all(|i| i.kind == Some(CompletionKind::Module))
+        );
 
-        let sub = "{\n  \"require\": {\n    \"acme/already\": \"^1.0\",\n    \"symfony/ex\"\n  }\n}";
+        let sub =
+            "{\n  \"require\": {\n    \"acme/already\": \"^1.0\",\n    \"symfony/ex\"\n  }\n}";
         let sub_cursor = sub.find("symfony/ex\"").unwrap() + "symfony/ex".len();
         let filtered = plugin.completion_list(
             &doc("/project/composer.json", sub),
@@ -4385,7 +4420,11 @@ mod tests {
             None,
         );
         assert_eq!(
-            filtered.items.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(),
+            filtered
+                .items
+                .iter()
+                .map(|i| i.label.as_str())
+                .collect::<Vec<_>>(),
             ["symfony/expression-language"]
         );
         assert_eq!(
@@ -4393,7 +4432,8 @@ mod tests {
             Some("expression-language")
         );
 
-        let slash = "{\n  \"require\": {\n    \"acme/already\": \"^1.0\",\n    \"symfony/\"\n  }\n}";
+        let slash =
+            "{\n  \"require\": {\n    \"acme/already\": \"^1.0\",\n    \"symfony/\"\n  }\n}";
         let slash_cursor = slash.find("symfony/\"").unwrap() + "symfony/".len();
         let slash_list = plugin.completion_list(
             &doc("/project/composer.json", slash),
@@ -4401,7 +4441,11 @@ mod tests {
             None,
         );
         assert_eq!(
-            slash_list.items.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(),
+            slash_list
+                .items
+                .iter()
+                .map(|i| i.label.as_str())
+                .collect::<Vec<_>>(),
             ["symfony/console", "symfony/expression-language"]
         );
         assert_eq!(slash_list.items[0].filter_text.as_deref(), Some("console"));
@@ -4428,10 +4472,7 @@ mod tests {
             None,
         );
         let labels: Vec<_> = list.items.iter().map(|i| i.label.as_str()).collect();
-        assert_eq!(
-            labels,
-            ["4.*", "7.4.0", "6.20.4", "5.7.4", "4.6.2"]
-        );
+        assert_eq!(labels, ["4.*", "7.4.0", "6.20.4", "5.7.4", "4.6.2"]);
 
         let caret_text = "{\n  \"require\": {\n    \"zircote/swagger-php\": \"^6.2\"\n  }\n}";
         let caret_cursor = caret_text.find("^6.2").unwrap() + 4;
@@ -4441,7 +4482,11 @@ mod tests {
             None,
         );
         assert_eq!(
-            caret_list.items.iter().map(|i| i.label.as_str()).collect::<Vec<_>>(),
+            caret_list
+                .items
+                .iter()
+                .map(|i| i.label.as_str())
+                .collect::<Vec<_>>(),
             ["^6.20.4"]
         );
     }
@@ -4479,12 +4524,10 @@ mod tests {
         plugin.refresh_project(path);
         let published = host.diagnostics().get(path).cloned().unwrap_or_default();
         assert!(published.iter().any(|d| {
-            d.code.as_deref() == Some("abandoned-package")
-                && d.message.contains("symfony/mailer")
+            d.code.as_deref() == Some("abandoned-package") && d.message.contains("symfony/mailer")
         }));
         assert!(published.iter().any(|d| {
-            d.code.as_deref() == Some("lock-out-of-sync")
-                && d.message.contains("1.5.0")
+            d.code.as_deref() == Some("lock-out-of-sync") && d.message.contains("1.5.0")
         }));
 
         let document = doc(path, source);
@@ -4538,7 +4581,9 @@ mod tests {
         let mut plugin = ComposerHelper::default();
         plugin.refresh_project(path);
         let ctx = host.invocation();
-        plugin.run_command("show-security", &ctx, Some("acme/two")).unwrap();
+        plugin
+            .run_command("show-security", &ctx, Some("acme/two"))
+            .unwrap();
         let view = plugin.render("security", None, &ctx).unwrap();
         let Body::Html(html) = view.body else {
             panic!("expected HTML view");

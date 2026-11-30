@@ -236,7 +236,12 @@ fn build_package_item(
         .get(name)
         .filter(|entry| !entry.stale() && entry.known == Some(true))
         .and_then(|entry| {
-            unaffected_candidate_version(metadata.get(name)?, package, constraint, &entry.advisories)
+            unaffected_candidate_version(
+                metadata.get(name)?,
+                package,
+                constraint,
+                &entry.advisories,
+            )
         });
     let can_update = constraint.is_some() && safe_version.is_some();
 
@@ -281,17 +286,21 @@ fn build_package_item(
         severity_badge: highest_severity.badge(),
         safe_version,
         can_update,
-        packagist_url: format!("https://packagist.org/packages/{}", encode_package_path(name)),
+        packagist_url: format!(
+            "https://packagist.org/packages/{}",
+            encode_package_path(name)
+        ),
         description_text,
         advisories: items,
     }
 }
 
-fn build_advisory_item(advisory: &SecurityAdvisory, version_verified: bool) -> SecurityAdvisoryItem {
+fn build_advisory_item(
+    advisory: &SecurityAdvisory,
+    version_verified: bool,
+) -> SecurityAdvisoryItem {
     let valid_cve_id = advisory.cve.as_deref().filter(|cve| valid_cve(cve));
-    let id = valid_cve_id
-        .unwrap_or(&advisory.advisory_id)
-        .to_owned();
+    let id = valid_cve_id.unwrap_or(&advisory.advisory_id).to_owned();
     let raw_severity = advisory_severity(advisory);
     let severity = parse_severity(raw_severity.as_deref());
     let severity_display = raw_severity.map(|raw| {

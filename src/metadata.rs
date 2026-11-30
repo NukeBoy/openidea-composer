@@ -74,7 +74,10 @@ impl<'de> serde::de::Visitor<'de> for CompactNamesVisitor {
             let line_start = blob.len();
             blob.push_str(&name);
             let line_end = blob.len();
-            if !offsets.is_empty() && sorted && blob[prev_start..prev_end] > blob[line_start..line_end] {
+            if !offsets.is_empty()
+                && sorted
+                && blob[prev_start..prev_end] > blob[line_start..line_end]
+            {
                 sorted = false;
             }
             let Ok(offset) = u32::try_from(line_start) else {
@@ -89,7 +92,9 @@ impl<'de> serde::de::Visitor<'de> for CompactNamesVisitor {
             return Ok((blob, offsets));
         }
         let mut order: Vec<usize> = (0..offsets.len()).collect();
-        order.sort_unstable_by(|&a, &b| line_slice(&blob, &offsets, a).cmp(line_slice(&blob, &offsets, b)));
+        order.sort_unstable_by(|&a, &b| {
+            line_slice(&blob, &offsets, a).cmp(line_slice(&blob, &offsets, b))
+        });
         let mut sorted_blob = String::with_capacity(blob.len());
         let mut sorted_offsets = Vec::with_capacity(offsets.len());
         for idx in order {
@@ -190,7 +195,10 @@ impl PublicCatalog {
         for (idx, byte) in blob.bytes().enumerate() {
             if byte == b'\n' {
                 if idx > start {
-                    if !offsets.is_empty() && sorted && blob[prev_start..prev_end] > blob[start..idx] {
+                    if !offsets.is_empty()
+                        && sorted
+                        && blob[prev_start..prev_end] > blob[start..idx]
+                    {
                         sorted = false;
                     }
                     offsets.push(start as u32);
@@ -201,7 +209,8 @@ impl PublicCatalog {
             }
         }
         if start < blob.len() {
-            if !offsets.is_empty() && sorted && blob[prev_start..prev_end] > blob[start..blob.len()] {
+            if !offsets.is_empty() && sorted && blob[prev_start..prev_end] > blob[start..blob.len()]
+            {
                 sorted = false;
             }
             offsets.push(start as u32);
@@ -626,7 +635,11 @@ impl MetadataCache {
         self.refresh_with_timeout(name, 4_000)
     }
 
-    pub(super) fn refresh_with_timeout(&mut self, name: &str, timeout_ms: u32) -> Result<(), Error> {
+    pub(super) fn refresh_with_timeout(
+        &mut self,
+        name: &str,
+        timeout_ms: u32,
+    ) -> Result<(), Error> {
         if !is_package_name(name) || name.split('/').any(|part| matches!(part, "." | "..")) {
             return Err(Error::Invalid("Invalid Packagist package name".into()));
         }
@@ -694,23 +707,25 @@ impl MetadataCache {
                         .map_err(|error| {
                             Error::Invalid(format!("Invalid Packagist response: {error}"))
                         })?;
-                    let entries = metadata
-                        .packages
-                        .remove(name)
-                        .ok_or_else(|| {
-                            Error::Invalid(
-                                "Packagist response did not contain the requested package".into(),
-                            )
-                        })?;
-                    let abandoned = entries.iter().find_map(|item| match item.abandoned.as_ref()? {
-                        serde_json::Value::String(replacement) if is_package_name(replacement) => {
-                            Some(replacement.clone())
-                        }
-                        serde_json::Value::String(_) | serde_json::Value::Bool(true) => {
-                            Some(String::new())
-                        }
-                        _ => None,
-                    });
+                    let entries = metadata.packages.remove(name).ok_or_else(|| {
+                        Error::Invalid(
+                            "Packagist response did not contain the requested package".into(),
+                        )
+                    })?;
+                    let abandoned =
+                        entries
+                            .iter()
+                            .find_map(|item| match item.abandoned.as_ref()? {
+                                serde_json::Value::String(replacement)
+                                    if is_package_name(replacement) =>
+                                {
+                                    Some(replacement.clone())
+                                }
+                                serde_json::Value::String(_) | serde_json::Value::Bool(true) => {
+                                    Some(String::new())
+                                }
+                                _ => None,
+                            });
                     let versions = entries.into_iter().map(|item| item.version).collect();
                     Ok(Some(CachedMetadata {
                         versions: Some(versions),
@@ -829,7 +844,9 @@ pub(super) fn fetch_with_identity_retry(
             .iter()
             .any(|(key, _)| key.eq_ignore_ascii_case("Accept-Encoding"))
         {
-            request.headers.push(("Accept-Encoding".into(), "identity".into()));
+            request
+                .headers
+                .push(("Accept-Encoding".into(), "identity".into()));
         }
         return host::fetch(&request);
     }
