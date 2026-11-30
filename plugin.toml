@@ -1,11 +1,11 @@
 id = "vladislav.composer-helper"
 name = "Composer Helper"
-version = "0.1.1"
+version = "0.1.2"
 description = "Composer.json completions, package versions, security advisories and scripts."
 authors = ["Vladislav", "Antigravity"]
 homepage = "https://github.com/NukeBoy/openidea-composer"
 license = "MIT"
-change-notes = "0.1.1 — marketplace-ready release: MIT license, plugin icon, signed .oiplugin bundle, and capability documentation."
+change-notes = "0.1.2 — improve Packagist catalog & advisories reliability over proxies (gzip first, longer timeouts, manual Refresh bypasses backoff)."
 categories = ["tools"]
 icon = "icons/plugin.svg"
 engines.openidea = "^1.17"

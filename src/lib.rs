@@ -299,8 +299,8 @@ impl Plugin for ComposerHelper {
             "check-versions" => {
                 let path = current_manifest(ctx)?;
                 self.load_snapshot(&path)?;
-                if !self.refresh_public_catalog(&path) && !self.metadata.has_catalog() {
-                    let _ = self.metadata.refresh_catalog();
+                if !self.refresh_public_catalog(&path, true) && !self.metadata.has_catalog() {
+                    let _ = self.metadata.refresh_catalog(true);
                 }
                 self.publish_versions(&path);
                 self.check_updates(&path, true);
@@ -583,7 +583,7 @@ impl Views for ComposerHelper {
         if !self.security_projects.contains_key(&composer_path)
             && self.load_snapshot(&composer_path).is_ok()
         {
-            self.refresh_public_catalog(&composer_path);
+            self.refresh_public_catalog(&composer_path, false);
             self.publish_versions(&composer_path);
             let _ = self.run_security_check(&composer_path, false);
         }
@@ -847,7 +847,7 @@ impl ComposerHelper {
     fn refresh_security_view(&mut self, view: &str, ctx: &Invocation) -> Result<(), Error> {
         let path = self.manifest_for_view(ctx)?;
         self.load_snapshot(&path)?;
-        self.refresh_public_catalog(&path);
+        self.refresh_public_catalog(&path, true);
         self.publish_versions(&path);
         self.run_security_check(&path, true);
         if let Some(vulnerable) = self.security_projects.get(&path).map(|security| {
@@ -1042,11 +1042,11 @@ impl ComposerHelper {
         Ok(())
     }
 
-    fn refresh_public_catalog(&mut self, path: &str) -> bool {
+    fn refresh_public_catalog(&mut self, path: &str, force: bool) -> bool {
         self.snapshots
             .get(path)
             .is_some_and(ComposerSnapshot::uses_public_catalog)
-            && self.metadata.refresh_catalog()
+            && self.metadata.refresh_catalog(force)
     }
 
     fn refresh_project(&mut self, path: &str) {
@@ -1059,7 +1059,7 @@ impl ComposerHelper {
             return;
         }
         self.publish_versions(path);
-        if self.refresh_public_catalog(path) {
+        if self.refresh_public_catalog(path, false) {
             self.publish_versions(path);
         }
         self.check_security(path, false);

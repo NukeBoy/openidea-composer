@@ -149,16 +149,17 @@ impl AdvisoryCache {
             .collect::<Vec<_>>()
             .join("&");
         let mut request = HttpRequest::post(URL, body.into_bytes());
-        request.timeout_ms = Some(10_000);
+        request.timeout_ms = Some(15_000);
         request.headers.extend([
             ("Accept".into(), "application/json".into()),
+            ("Accept-Encoding".into(), "gzip".into()),
             ("User-Agent".into(), PACKAGIST_AGENT.into()),
             (
                 "Content-Type".into(),
                 "application/x-www-form-urlencoded".into(),
             ),
         ]);
-        let response = fetch_with_identity_retry(request, 15_000)?;
+        let response = fetch_with_identity_retry(request, 25_000)?;
         if matches!(response.status, 429 | 503) {
             self.retry_after = Instant::now().checked_add(retry_delay(&response));
         }

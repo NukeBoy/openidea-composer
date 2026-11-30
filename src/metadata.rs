@@ -263,28 +263,29 @@ impl PublicCatalog {
         }
     }
 
-    fn refresh(&mut self) -> bool {
+    fn refresh(&mut self, force: bool) -> bool {
         let now = unix_seconds();
-        if (!self.offsets.is_empty()
+        if (!force
+            && !self.offsets.is_empty()
             && now
                 .checked_sub(self.checked_at)
                 .is_some_and(|age| age < CATALOG_TTL))
-            || self.retry_until.is_some_and(|until| until > Instant::now())
+            || (!force && self.retry_until.is_some_and(|until| until > Instant::now()))
         {
             return false;
         }
         let task = host::begin_task("Composer: loading the public Packagist package list", true);
         let mut request = HttpRequest::get(CATALOG_URL)
             .header("Accept", "application/json")
+            .header("Accept-Encoding", "gzip")
             .header("User-Agent", PACKAGIST_AGENT);
-        request.timeout_ms = Some(8_000);
+        request.timeout_ms = Some(25_000);
         let mut response = host::fetch(&request);
-        if matches!(&response, Err(Error::Failed(details)) if details.contains("error decoding response body"))
-            && !task.is_cancelled()
-        {
+        if should_retry_with_identity(&response) && !task.is_cancelled() {
             task.report(0, None, Some("Retrying without HTTP compression"));
-            request.timeout_ms = Some(15_000);
-            response = host::fetch(&request.header("Accept-Encoding", "identity"));
+            request.timeout_ms = Some(35_000);
+            set_header(&mut request, "Accept-Encoding", "identity");
+            response = host::fetch(&request);
         }
         let mut delay = RETRY_AFTER;
         let result = response.and_then(|response| {
@@ -407,9 +408,9 @@ impl MetadataCache {
         self.catalog.load();
     }
 
-    pub(super) fn refresh_catalog(&mut self) -> bool {
+    pub(super) fn refresh_catalog(&mut self, force: bool) -> bool {
         self.catalog.load();
-        self.catalog.refresh()
+        self.catalog.refresh(force)
     }
 
     pub(super) fn is_listed(&self, name: &str) -> bool {
@@ -831,23 +832,32 @@ impl MetadataCache {
     }
 }
 
+fn set_header(request: &mut HttpRequest, name: &str, value: &str) {
+    request
+        .headers
+        .retain(|(key, _)| !key.eq_ignore_ascii_case(name));
+    request.headers.push((name.into(), value.into()));
+}
+
+fn should_retry_with_identity(response: &Result<HttpResponse, Error>) -> bool {
+    let Err(Error::Failed(details)) = response else {
+        return false;
+    };
+    let lower = details.to_ascii_lowercase();
+    lower.contains("error decoding response body")
+        || lower.contains("timed out")
+        || lower.contains("timeout")
+        || lower.contains("unexpected eof")
+}
+
 pub(super) fn fetch_with_identity_retry(
     mut request: HttpRequest,
     retry_timeout_ms: u32,
 ) -> Result<HttpResponse, Error> {
     let response = host::fetch(&request);
-    if matches!(&response, Err(Error::Failed(details)) if details.contains("error decoding response body"))
-    {
+    if should_retry_with_identity(&response) {
         request.timeout_ms = Some(retry_timeout_ms.max(request.timeout_ms.unwrap_or(0)));
-        if !request
-            .headers
-            .iter()
-            .any(|(key, _)| key.eq_ignore_ascii_case("Accept-Encoding"))
-        {
-            request
-                .headers
-                .push(("Accept-Encoding".into(), "identity".into()));
-        }
+        set_header(&mut request, "Accept-Encoding", "identity");
         return host::fetch(&request);
     }
     response
@@ -954,10 +964,10 @@ mod tests {
             }
         });
         let mut cache = MetadataCache::default();
-        assert!(cache.refresh_catalog());
+        assert!(cache.refresh_catalog(false));
         assert!(cache.is_listed(NAME));
         assert!(cache.catalog_error().is_none());
-        assert!(!cache.refresh_catalog());
+        assert!(!cache.refresh_catalog(false));
         assert_eq!(mock.requests().len(), 2);
 
         let mut restored = MetadataCache::default();
