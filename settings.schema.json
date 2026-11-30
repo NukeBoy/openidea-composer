@@ -1,0 +1,9 @@
+{
+  "properties": {
+    "packagistPublicPackages": {
+      "type": "string",
+      "title": "Public Packagist packages in projects with custom repositories (comma-separated exact names)",
+      "default": ""
+    }
+  }
+}

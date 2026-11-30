@@ -1,0 +1,133 @@
+id = "vladislav.composer-helper"
+name = "Composer Helper"
+version = "0.1.0"
+description = "Composer.json completions, package versions, security advisories and scripts."
+authors = ["Vladislav"]
+categories = ["tools"]
+engines.openidea = "^1.17"
+wasm = "dist/plugin.wasm"
+activation = ["on-event:file-opened", "on-event:file-saved", "on-event:files-changed", "on-event:editor-focused", "on-view:security"]
+
+[capabilities]
+required = ["editor.read", "editor.write", "project.read", "events", "net:packagist.org", "net:repo.packagist.org", "net:cveawg.mitre.org", "net:api.osv.dev"]
+optional = ["process:composer", "ide.commands", "clipboard"]
+
+[[contributes.runConfigurations]]
+files = ["composer.json", "composer.lock"]
+
+[[contributes.runDetectors]]
+id = "composer-command"
+name = "Composer: Command"
+files = ["composer.json", "composer.lock"]
+command = "composer"
+
+[contributes.settings]
+title = "Composer Helper"
+schema = "settings.schema.json"
+
+[[contributes.commands]]
+id = "add-dependency"
+title = "Composer: Add Dependency from Packagist"
+category = "Composer Helper"
+when = "editorFocus"
+
+[[contributes.commands]]
+id = "update-package"
+title = "Composer: Update Package"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "check-versions"
+title = "Composer: Check Package Versions"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "run-script"
+title = "Composer: Run Script"
+category = "Composer Helper"
+when = "editorFocus"
+
+[[contributes.commands]]
+id = "composer-install"
+title = "Install"
+category = "Composer Helper"
+icon = "icons/install.svg"
+
+[[contributes.commands]]
+id = "composer-update"
+title = "Update"
+category = "Composer Helper"
+icon = "icons/update.svg"
+
+[[contributes.commands]]
+id = "composer-show-log"
+title = "Show log"
+category = "Composer Helper"
+icon = "icons/log.svg"
+
+[[contributes.commands]]
+id = "composer-validate"
+title = "Validate composer.json"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "composer-simulate-update"
+title = "Simulate Update"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "composer-dump-autoload"
+title = "Dump Autoloader"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "composer-audit"
+title = "Audit Locked Packages"
+category = "Composer Helper"
+when = "editorFocus && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.commands]]
+id = "show-security"
+title = "Composer: Show Security Details"
+category = "Composer Helper"
+when = "workspaceContains:composer.json"
+
+[[contributes.menus]]
+menu = "editor.title"
+command = "composer-install"
+when = "editorFocus && editorLangId == json && workspaceContains:composer.json && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.menus]]
+menu = "editor.title"
+command = "composer-update"
+when = "editorFocus && editorLangId == json && workspaceContains:composer.json && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.menus]]
+menu = "editor.title"
+command = "composer-show-log"
+when = "editorFocus && editorLangId == json && workspaceContains:composer.json && plugin.vladislav.composer-helper.composerJsonOpen"
+
+[[contributes.views]]
+id = "security"
+title = "Composer Security"
+location = "bottom"
+icon = "icons/security.svg"
+detail = true
+when = "workspaceContains:composer.json"
+
+[[contributes.providers]]
+kinds = ["completion", "code-actions", "definition", "diagnostics", "hover", "gutter-actions", "document-links"]
+languages = ["json"]
+
+[[contributes.markerIcons]]
+id = "update"
+icon = "icons/update.svg"
+
+[[contributes.markerIcons]]
+id = "run"
+icon = "icons/run.svg"
