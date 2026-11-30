@@ -21,7 +21,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--expect-tag",
-        help="Optional release tag (e.g. v0.1.0) that must match Cargo.toml and plugin.toml versions.",
+        help="Optional release tag (e.g. v0.1.1) that must match Cargo.toml and plugin.toml versions.",
+    )
+    parser.add_argument(
+        "--check-version-only",
+        action="store_true",
+        help="Validate Cargo.toml, plugin.toml, and optional --expect-tag versions without packing.",
     )
     args = parser.parse_args()
 
@@ -44,6 +49,10 @@ def main() -> int:
             )
             return 1
 
+    if args.check_version_only:
+        print(f"Verified version {plugin_ver}")
+        return 0
+
     wasm_src = root / "target/wasm32-wasip2/release/openidea_plugin_vladislav_composer_helper.wasm"
     if not wasm_src.is_file():
         print(f"Missing release WASM binary at {wasm_src}", file=sys.stderr)
@@ -55,13 +64,14 @@ def main() -> int:
     shutil.copy2(wasm_src, wasm_dst)
 
     assets = [
+        root / "LICENSE",
         root / "README.md",
         wasm_dst,
         root / "plugin.toml",
         root / "settings.schema.json",
         *sorted((root / "icons").glob("*.svg")),
     ]
-    out_path = dist_dir / "composer-helper.oiplugin"
+    out_path = dist_dir / f"vladislav.composer-helper-{plugin_ver}.oiplugin"
     with zipfile.ZipFile(out_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for asset in assets:
             rel = asset.relative_to(root).as_posix()

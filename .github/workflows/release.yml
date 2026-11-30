@@ -10,6 +10,7 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
+  OPENIDEA_REPO: l0ng-ai/openidea
 
 jobs:
   release:
@@ -26,17 +27,53 @@ jobs:
       - name: Restore Cargo cache
         uses: Swatinem/rust-cache@v2
 
+      - name: Verify version matches tag
+        run: python3 scripts/pack.py --check-version-only --expect-tag "${GITHUB_REF_NAME}"
+
       - name: Run unit tests
         run: cargo test
 
-      - name: Build release WASM
-        run: cargo build --target wasm32-wasip2 --release
+      - name: Install openidea-plugin CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          tag="$(gh release view --repo "$OPENIDEA_REPO" --json tagName -q .tagName)"
+          if gh release download "$tag" --repo "$OPENIDEA_REPO" -p openidea-plugin-linux-x86_64.gz -D "$RUNNER_TEMP"; then
+            gunzip -c "$RUNNER_TEMP/openidea-plugin-linux-x86_64.gz" > "$HOME/.local/bin/openidea-plugin"
+            chmod +x "$HOME/.local/bin/openidea-plugin"
+          else
+            cargo install --locked --git "https://github.com/$OPENIDEA_REPO" ide-host --bin openidea-plugin
+          fi
+          "$HOME/.local/bin/openidea-plugin" --version
 
-      - name: Package and verify tag version
-        run: python3 scripts/pack.py --expect-tag "${GITHUB_REF_NAME}"
+      - name: Build, sign and verify .oiplugin bundle
+        env:
+          OPENIDEA_PUBLISHER_KEY: ${{ secrets.OPENIDEA_PUBLISHER_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OPENIDEA_PUBLISHER_KEY" ]; then
+            echo "Missing OPENIDEA_PUBLISHER_KEY repository secret" >&2
+            exit 1
+          fi
+          KEY_FILE="$RUNNER_TEMP/vladislav.key"
+          printf '%s' "$OPENIDEA_PUBLISHER_KEY" > "$KEY_FILE"
+          chmod 600 "$KEY_FILE"
+          trap 'rm -f "$KEY_FILE"' EXIT
+
+          openidea-plugin build
+          VERSION="${GITHUB_REF_NAME#v}"
+          PKG="dist/vladislav.composer-helper-${VERSION}.oiplugin"
+          openidea-plugin pack . --key "$KEY_FILE" --publisher vladislav --out "$PKG"
+          openidea-plugin check "$PKG"
+          (cd dist && sha256sum "vladislav.composer-helper-${VERSION}.oiplugin" > "vladislav.composer-helper-${VERSION}.oiplugin.sha256")
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: dist/composer-helper.oiplugin
+          files: |
+            dist/vladislav.composer-helper-*.oiplugin
+            dist/vladislav.composer-helper-*.oiplugin.sha256

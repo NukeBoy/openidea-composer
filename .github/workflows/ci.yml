@@ -7,6 +7,7 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
+  OPENIDEA_REPO: l0ng-ai/openidea
 
 jobs:
   test-and-build:
@@ -33,15 +34,35 @@ jobs:
       - name: Check WASM target
         run: cargo check --target wasm32-wasip2
 
-      - name: Build release WASM
-        run: cargo build --target wasm32-wasip2 --release
+      - name: Install openidea-plugin CLI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          tag="$(gh release view --repo "$OPENIDEA_REPO" --json tagName -q .tagName)"
+          if gh release download "$tag" --repo "$OPENIDEA_REPO" -p openidea-plugin-linux-x86_64.gz -D "$RUNNER_TEMP"; then
+            gunzip -c "$RUNNER_TEMP/openidea-plugin-linux-x86_64.gz" > "$HOME/.local/bin/openidea-plugin"
+            chmod +x "$HOME/.local/bin/openidea-plugin"
+          else
+            cargo install --locked --git "https://github.com/$OPENIDEA_REPO" ide-host --bin openidea-plugin
+          fi
+          "$HOME/.local/bin/openidea-plugin" --version
 
-      - name: Package .oiplugin bundle
-        run: python3 scripts/pack.py
+      - name: Verify versions, build, pack and check
+        run: |
+          set -euo pipefail
+          python3 scripts/pack.py --check-version-only
+          openidea-plugin build
+          VERSION="$(sed -n 's/^version = "\([^"]*\)"/\1/p' plugin.toml | head -n 1)"
+          PKG="dist/vladislav.composer-helper-${VERSION}.oiplugin"
+          openidea-plugin pack . --out "$PKG"
+          openidea-plugin check "$PKG"
 
       - name: Upload .oiplugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: composer-helper-oiplugin
-          path: dist/composer-helper.oiplugin
+          path: dist/vladislav.composer-helper-*.oiplugin
           if-no-files-found: error
